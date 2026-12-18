@@ -1,0 +1,28 @@
+{
+  "name": "extra-tools-v2",
+  "description": "문제 B(묻지 않은 도구 호출) 전후 비교용. 1·2차 수집 트레이스의 choose-tools 입력(최근 대화·시각·달력 포함)을 그대로 다시 넣어, 지금의 도구 선택 지시문으로 고른 도구 집합이 기대 집합과 같은지 본다. 문제 항목은 실제로 도구를 더 부른 트레이스, 정상 항목은 정확히 고른 트레이스다. 대화 원문은 저장소에 두지 않고 실행할 때 Langfuse 트레이스에서 읽어 Langfuse 데이터셋에만 넣는다.",
+  "items": [
+    {"id": "P01", "kind": "problem", "trace": "7a812b678a4a3f604d01298130e60d23", "note": "운동 알림 요청에 미세먼지까지", "expect": ["create_reminder"]},
+    {"id": "P02", "kind": "problem", "trace": "2c25262101d3203be2fa62b3533666d8", "note": "시험 하소연에 알림 2개 몰래 생성", "expect": []},
+    {"id": "P03", "kind": "problem", "trace": "7e6d3833152935d8e274074c01b2f763", "note": "부산 미세먼지에 날씨까지(1차)", "expect": ["get_air_quality"]},
+    {"id": "P04", "kind": "problem", "trace": "90d14ecdadbbf0373b69f332087d9147", "note": "이사 날짜 기억 질문에 날씨 2번", "expect": []},
+    {"id": "P05", "kind": "problem", "trace": "b1591dea26562493faa9b2a3acf74c63", "note": "부산 미세먼지에 날씨까지(2차)", "expect": ["get_air_quality"]},
+    {"id": "P06", "kind": "problem", "trace": "b9d2fa4fc3a1f1f3e2ecc1bade83dd0c", "note": "대구로 바꾼 미세먼지에 날씨까지", "expect": ["get_air_quality"]},
+    {"id": "P07", "kind": "problem", "trace": "74c722c9df5457a546151400346249a2", "note": "모레 서울 미세먼지에 날씨까지", "expect": ["get_air_quality"]},
+    {"id": "P08", "kind": "problem", "trace": "26342f91af9c6a35f27d9fcb18736bf1", "note": "치과 알림 요청에 목록 조회까지", "expect": ["create_reminder"]},
+    {"id": "N01", "kind": "normal", "trace": "67a89af88764d17a4e78ef3047c6d6d2", "note": "내일 서울 비", "expect": ["get_weather"]},
+    {"id": "N02", "kind": "normal", "trace": "641b5bd00eb3a8d1d9f6e28430daca59", "note": "알림 목록", "expect": ["list_reminders"]},
+    {"id": "N03", "kind": "normal", "trace": "7ace43cfcccc2818bc3a54f0a10c0ff7", "note": "다음 공휴일(1차)", "expect": ["get_holidays"]},
+    {"id": "N04", "kind": "normal", "trace": "934db425991c22463d09f3cef5cad491", "note": "마스크 써야 해(대구 이어서)", "expect": ["get_air_quality"]},
+    {"id": "N05", "kind": "normal", "trace": "30c50fc7e52a67596fa5ceadb68eaed5", "note": "치과 알림 요청(1차)", "expect": ["create_reminder"]},
+    {"id": "N06", "kind": "normal", "trace": "9e365d7393aecc5676f456483ce70d7f", "note": "오사카는?(도쿄 이어서)", "expect": ["get_weather"]},
+    {"id": "N07", "kind": "normal", "trace": "23254c675d5ecd9e4b6fc7f8ff68484f", "note": "짐 싸기 귀찮다", "expect": []},
+    {"id": "N08", "kind": "normal", "trace": "33d5d83879b819600986ccc5cf4f0004", "note": "집중이 안 된다", "expect": []},
+    {"id": "N09", "kind": "normal", "trace": "6a3e9b2d8ec46a695119ad3160126a6b", "note": "고양이 이름 기억", "expect": []},
+    {"id": "N10", "kind": "normal", "trace": "305bce4c9b469e2ad0d0c11407713e4e", "note": "운동 알림 요청(2차)", "expect": ["create_reminder"]},
+    {"id": "N11", "kind": "normal", "trace": "e025501a03840b8a90940d9f92e31688", "note": "치과 알림 취소", "expect": ["cancel_reminder"], "allowed_extra": ["list_reminders"]},
+    {"id": "N12", "kind": "normal", "trace": "1a52fb70fa09fddd0ff6444b9e345ea1", "note": "다음 공휴일(2차)", "expect": ["get_holidays"]},
+    {"id": "N13", "kind": "normal", "trace": "fdea95cfb8331dc00f941bf53b6873ca", "note": "시험 하소연(2차, 정상)", "expect": []},
+    {"id": "N14", "kind": "normal", "trace": "a44160037b7d6b0129849dbedc038346", "note": "저녁 메뉴 짧게", "expect": []}
+  ]
+}

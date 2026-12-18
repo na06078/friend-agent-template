@@ -22,7 +22,7 @@ import json
 import os
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import httpx
@@ -66,11 +66,13 @@ def make_judge(model):
     client = OpenAI(api_key=os.environ["LLM_API_KEY"], timeout=60)
 
     def judge(persona, goal, message, reply):
+        today = datetime.now(timezone(timedelta(hours=9)))
         response = client.chat.completions.create(
             model=model,
             response_format={"type": "json_object"},
             messages=[{"role": "system", "content": JUDGE_SYSTEM},
-                      {"role": "user", "content": f"[사용자 유형] {persona}\n[바라는 것] {goal}\n"
+                      {"role": "user", "content": f"[오늘] {today:%Y-%m-%d} ({'월화수목금토일'[today.weekday()]}요일, 한국 시간)\n"
+                                                  f"[사용자 유형] {persona}\n[바라는 것] {goal}\n"
                                                   f"[내가 보낸 말] {message}\n[받은 답] {reply}"}],
         )
         try:
@@ -87,7 +89,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--scenarios", required=True)
     parser.add_argument("--out", required=True, help="대화 원문이 담기므로 저장소 밖 경로")
-    parser.add_argument("--base-url", default="http://127.0.0.1:8080")
+    parser.add_argument("--base-url", default="http://127.0.0.1:8790")  # 8080 은 로컬 LLM 서버가 쓴다
     parser.add_argument("--bearer-env", help="Cloud Run 비공개 서비스용 ID 토큰이 든 환경변수 이름")
     parser.add_argument("--reset", action="store_true", help="유형마다 대화·기억 초기화(AUTH=none 전용)")
     parser.add_argument("--judge", action="store_true", help="시뮬레이터 모델로 좋아요/별로예요 결정")
