@@ -13,12 +13,15 @@ from app.observability import record_llm, usage_from
 
 class OpenAICompatibleLLM:
     can_reason = True  # 도구 선택, 기억 정리를 모델에게 맡길 수 있다
+    extra = {}         # 호출마다 덧붙일 옵션. __init__ 에서 새 dict 로 바꾼다(여기 값은 고치지 않는다)
 
-    def __init__(self, api_key, model, base_url=None):
+    def __init__(self, api_key, model, base_url=None, reasoning_effort=None):
         from openai import OpenAI
 
         self.client = OpenAI(api_key=api_key, base_url=base_url, timeout=60)
         self.model = model
+        # 추론 모델(gpt-5.x·6.x)의 추론 강도. None 이면 보내지 않는다(gpt-4o-mini 등 추론 없는 모델은 이 값을 받지 않는다).
+        self.extra = {"reasoning_effort": reasoning_effort} if reasoning_effort else {}
 
     def complete_json(self, system, user):
         """도구 선택처럼 정해진 형식의 답이 필요할 때. JSON 하나를 받아 dict로 돌려준다."""
@@ -27,13 +30,14 @@ class OpenAICompatibleLLM:
             model=self.model,
             messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
             response_format={"type": "json_object"},
+            **self.extra,
         )
         record_llm(output=response.choices[0].message.content, usage_details=usage_from(response))
         return json.loads(response.choices[0].message.content)
 
     def complete_text(self, messages):
         record_llm(input=messages)
-        response = self.client.chat.completions.create(model=self.model, messages=messages)
+        response = self.client.chat.completions.create(model=self.model, messages=messages, **self.extra)
         text = response.choices[0].message.content.strip()
         record_llm(output=text, usage_details=usage_from(response))
         return text
@@ -42,7 +46,7 @@ class OpenAICompatibleLLM:
         """답을 만들어지는 대로 조금씩 돌려준다(스트리밍)."""
         record_llm(input=messages)
         response = self.client.chat.completions.create(model=self.model, messages=messages, stream=True,
-                                                       stream_options={"include_usage": True})
+                                                       stream_options={"include_usage": True}, **self.extra)
         for event in response:
             usage = usage_from(event)
             if usage:
@@ -186,4 +190,4 @@ def make_llm(settings):
         return FakeLLM()
     if settings.provider == "claude":
         return ClaudeLLM(settings.api_key, settings.model)
-    return OpenAICompatibleLLM(settings.api_key, settings.model, settings.base_url)
+    return OpenAICompatibleLLM(settings.api_key, settings.model, settings.base_url, settings.reasoning_effort)
