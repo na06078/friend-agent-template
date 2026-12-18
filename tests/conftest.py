@@ -6,3 +6,20 @@ import os
 
 os.environ.update({"LLM_PROVIDER": "fake", "LLM_API_KEY": "", "STORAGE": "memory", "AUTH": "none"})
 os.environ.setdefault("ENV", "test")
+for name in ("LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY", "LANGFUSE_BASE_URL"):
+    os.environ.pop(name, None)
+
+# 실제 .env와 외부 서비스에 접근하지 않고 테스트한다.
+import app.config
+app.config.load_dotenv = lambda path: None
+
+import httpx
+import pytest
+
+@pytest.fixture(autouse=True)
+def block_external_http(monkeypatch):
+    def blocked(*args, **kwargs):
+        raise httpx.ConnectError("network disabled in tests")
+    monkeypatch.setattr(httpx, "get", blocked)
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", blocked)
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", blocked)

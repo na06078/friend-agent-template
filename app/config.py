@@ -27,6 +27,7 @@ class Settings:
     api_key: str
     model: str
     base_url: str | None
+    reasoning_effort: str | None  # 추론 모델의 추론 강도(none, low, medium…). 비우면 보내지 않는다
     env: str
     commit: str
     revision: str
@@ -99,6 +100,7 @@ def load_settings():
         api_key=api_key,
         model=os.environ.get("LLM_MODEL", "").strip() or defaults["model"],
         base_url=defaults["base_url"],
+        reasoning_effort=os.environ.get("LLM_REASONING_EFFORT", "").strip().lower() or None,
         env=env,
         commit=os.environ.get("COMMIT_SHA", "local").strip(),
         revision=os.environ.get("K_REVISION", "local"),  # Cloud Run이 리비전 이름을 넣어 준다
@@ -113,5 +115,6 @@ def load_settings():
         ocr_enabled=env_flag("OCR_ENABLED", False),  # 사진 글자 읽기. tesseract 프로그램이 필요하다
     )
     log("INFO", "앱을 시작합니다.", provider=settings.provider, model=settings.model, env=settings.env,
+        reasoning_effort=settings.reasoning_effort,
         storage=settings.storage, auth=settings.auth, turn_panel=settings.show_turn_panel)
     return settings

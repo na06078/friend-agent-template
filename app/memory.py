@@ -112,6 +112,12 @@ def update_memories(store, uid, user_message, reply, now, llm):
     return changes
 
 
+def needs_summary(store, uid):
+    """요약되지 않은 메시지가 SUMMARIZE_AFTER 개를 넘었는지. 관측에서 실제로 요약할 때만 기록하려고 따로 둔다."""
+    summary = store.get_summary(uid)
+    return len(store.messages_after(uid, summary["covers_until"] if summary else 0)) > SUMMARIZE_AFTER
+
+
 def maybe_summarize(store, uid, llm):
     """요약되지 않은 메시지가 많으면 앞쪽을 요약에 합친다. 요약했으면 True."""
     summary = store.get_summary(uid)

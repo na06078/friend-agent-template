@@ -8,33 +8,49 @@ import json
 import re
 import time
 
+from app.observability import record_llm, usage_from
+
 
 class OpenAICompatibleLLM:
     can_reason = True  # 도구 선택, 기억 정리를 모델에게 맡길 수 있다
+    extra = {}         # 호출마다 덧붙일 옵션. __init__ 에서 새 dict 로 바꾼다(여기 값은 고치지 않는다)
 
-    def __init__(self, api_key, model, base_url=None):
+    def __init__(self, api_key, model, base_url=None, reasoning_effort=None):
         from openai import OpenAI
 
         self.client = OpenAI(api_key=api_key, base_url=base_url, timeout=60)
         self.model = model
+        # 추론 모델(gpt-5.x·6.x)의 추론 강도. None 이면 보내지 않는다(gpt-4o-mini 등 추론 없는 모델은 이 값을 받지 않는다).
+        self.extra = {"reasoning_effort": reasoning_effort} if reasoning_effort else {}
 
     def complete_json(self, system, user):
         """도구 선택처럼 정해진 형식의 답이 필요할 때. JSON 하나를 받아 dict로 돌려준다."""
+        record_llm(input={"system": system, "user": user})
         response = self.client.chat.completions.create(
             model=self.model,
             messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
             response_format={"type": "json_object"},
+            **self.extra,
         )
+        record_llm(output=response.choices[0].message.content, usage_details=usage_from(response))
         return json.loads(response.choices[0].message.content)
 
     def complete_text(self, messages):
-        response = self.client.chat.completions.create(model=self.model, messages=messages)
-        return response.choices[0].message.content.strip()
+        record_llm(input=messages)
+        response = self.client.chat.completions.create(model=self.model, messages=messages, **self.extra)
+        text = response.choices[0].message.content.strip()
+        record_llm(output=text, usage_details=usage_from(response))
+        return text
 
     def chat_stream(self, messages):
         """답을 만들어지는 대로 조금씩 돌려준다(스트리밍)."""
-        response = self.client.chat.completions.create(model=self.model, messages=messages, stream=True)
+        record_llm(input=messages)
+        response = self.client.chat.completions.create(model=self.model, messages=messages, stream=True,
+                                                       stream_options={"include_usage": True}, **self.extra)
         for event in response:
+            usage = usage_from(event)
+            if usage:
+                record_llm(usage_details=usage)
             if event.choices and event.choices[0].delta.content:
                 yield event.choices[0].delta.content
 
@@ -87,24 +103,33 @@ class ClaudeLLM:
     def complete_json(self, system, user):
         """정해진 형식의 답이 필요할 때. 답에서 JSON 객체 하나를 찾아 dict로 돌려준다."""
         system = system + "\n\n반드시 JSON 객체 하나만 출력한다. 설명이나 코드 블록 표시는 붙이지 않는다."
+        record_llm(input={"system": system, "user": user})
         response = self.client.beta.messages.create(**self._request(system, [{"role": "user", "content": user}]))
+        record_llm(output=self._text(response), usage_details=usage_from(response))
         if response.stop_reason == "refusal":
             raise ValueError("Claude가 요청을 거절했습니다.")
         return parse_json_object(self._text(response))
 
     def complete_text(self, messages):
+        record_llm(input=messages)
         system, turns = self.to_claude(messages)
-        return self._text(self.client.beta.messages.create(**self._request(system, turns)))
+        response = self.client.beta.messages.create(**self._request(system, turns))
+        text = self._text(response)
+        record_llm(output=text, usage_details=usage_from(response))
+        return text
 
     def chat_stream(self, messages):
         """답을 만들어지는 대로 조금씩 돌려준다(스트리밍)."""
+        record_llm(input=messages)
         system, turns = self.to_claude(messages)
         with self.client.beta.messages.stream(**self._request(system, turns)) as stream:
             sent = False
             for text in stream.text_stream:
                 sent = True
                 yield text
-            if stream.get_final_message().stop_reason == "refusal" and not sent:
+            final = stream.get_final_message()
+            record_llm(usage_details=usage_from(final))
+            if final.stop_reason == "refusal" and not sent:
                 yield self.REFUSAL_NOTICE
 
 
@@ -165,4 +190,4 @@ def make_llm(settings):
         return FakeLLM()
     if settings.provider == "claude":
         return ClaudeLLM(settings.api_key, settings.model)
-    return OpenAICompatibleLLM(settings.api_key, settings.model, settings.base_url)
+    return OpenAICompatibleLLM(settings.api_key, settings.model, settings.base_url, settings.reasoning_effort)

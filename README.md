@@ -83,6 +83,10 @@ cd <저장소 이름>
 
 `STORAGE=supabase` 는 `AUTH=supabase` 와 함께 써야 합니다. 로그인 없이 DB에 저장하면 모든 사용자의 데이터가 한 사람 것으로 섞이므로, 앱이 시작하지 않습니다.
 
+## Langfuse 관측 설정
+
+`LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL`을 서버 환경에 설정합니다. 키가 하나라도 없으면 추적과 점수 전송은 꺼지고 대화는 계속됩니다. 비밀 키는 서버 비밀 저장소에만 두세요. 관측을 켜면 전화번호·이메일·카드번호를 패턴으로 가린 대화와 도구 입출력이 Langfuse로 전송됩니다. **패턴 마스킹은 모든 개인정보를 보장하지 않습니다.** 신고 사유도 동일한 규칙으로 가립니다. `ENV`는 환경, 버전은 `K_REVISION` → `APP_VERSION` → `local`, 선택적 `COMMIT_SHA`는 메타데이터에 사용합니다. Langfuse Python SDK v5는 Python 3.11 이상과 Langfuse Cloud 또는 자체 호스팅 서버 v4.59.0 이상이 필요합니다.
+
 ## 노트북에서 실행하기
 
 ```text
