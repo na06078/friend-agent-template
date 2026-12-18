@@ -14,6 +14,16 @@ def chat(message):
     return [json.loads(line) for line in r.text.splitlines()]
 
 
+def test_chat_works_without_langfuse_keys(monkeypatch):
+    import app.main as main
+    monkeypatch.setattr(main, "langfuse_client", None)
+    for key in ("LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY"):
+        monkeypatch.delenv(key, raising=False)
+    events = chat("안녕")
+    assert any(e["type"] == "done" for e in events)
+    assert not any(e["type"] == "error" for e in events)
+
+
 def test_health():
     assert client.get("/health").json() == {"status": "ok"}
 
