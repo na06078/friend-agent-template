@@ -32,7 +32,7 @@ from langfuse import Evaluation, Langfuse  # noqa: E402
 
 from app.config import load_settings  # noqa: E402
 from app.llm import make_llm  # noqa: E402
-from app.router import CONFIDENCE_THRESHOLD, MAX_TOOLS, router_prompt  # noqa: E402
+from app.router import CONFIDENCE_THRESHOLD, MAX_TOOLS, drop_unasked_tools, router_prompt  # noqa: E402
 from app.tools import TOOLS  # noqa: E402
 
 SPEC = json.loads((ROOT / "data/eval/extra_tools.json").read_text(encoding="utf-8"))
@@ -70,17 +70,29 @@ def ensure_dataset(lf):
     return lf.get_dataset(name)
 
 
+def split_router_input(router_user):
+    """choose-tools 입력 문자열에서 (메시지, 직전 사용자 메시지)를 꺼낸다. 형식은 app/router.py model_choose() 와 같다."""
+    head, _, message = router_user.partition("[메시지]\n")
+    recent = head.split("[최근 대화]\n", 1)[-1]
+    users = [line[len("user: "):] for line in recent.splitlines() if line.startswith("user: ")]
+    return message.strip(), (users[-1] if users else None)
+
+
 def make_task(llm):
     def task(*, item, **kwargs):
         data = item.input if hasattr(item, "input") else item["input"]
         started = time.perf_counter()
         reply = llm.complete_json(router_prompt(), data["router_user"])
-        names = [t["name"] for t in (reply.get("tools") or []) if isinstance(t, dict) and t.get("name") in TOOLS][:MAX_TOOLS]
+        picked = [{"name": t["name"]} for t in (reply.get("tools") or []) if isinstance(t, dict) and t.get("name") in TOOLS][:MAX_TOOLS]
         confidence = float(reply.get("confidence", 0) or 0)
-        if confidence < CONFIDENCE_THRESHOLD:   # choose() 의 안전장치와 같게: 확신이 낮으면 도구를 쓰지 않는다
+        # choose() 와 같은 순서로 안전장치를 건다: ① 묻지 않은 도구 빼기 ② 확신이 낮으면 도구를 쓰지 않기
+        message, previous_user = split_router_input(data["router_user"])
+        picked, dropped = drop_unasked_tools(picked, message, previous_user)
+        names = [t["name"] for t in picked]
+        if confidence < CONFIDENCE_THRESHOLD:
             names = []
-        return {"tools": sorted(names), "confidence": confidence, "reason": str(reply.get("reason", ""))[:200],
-                "seconds": round(time.perf_counter() - started, 3)}
+        return {"tools": sorted(names), "dropped": sorted(dropped), "confidence": confidence,
+                "reason": str(reply.get("reason", ""))[:200], "seconds": round(time.perf_counter() - started, 3)}
     return task
 
 
