@@ -1,0 +1,30 @@
+{
+  "name": "extra-tools-holdout",
+  "description": "문제 B(묻지 않은 도구 호출) 확인용 새 문장 세트. 시도2·3 규칙을 만들 때 보지 않은 표현으로 2026-12-18 실험 전에 고정했다. 실제 대화가 아니라 직접 쓴 가상 문장이며 개인정보 없음. risk = 묻지 않은 도구가 붙기 쉬운 상황(미세먼지만 묻기, 하소연, 일정 언급, 알림 부탁·목록), normal = 도구 둘이 정말 필요하거나 하나만 필요하거나 필요 없는 평범한 대화. 시각은 2026-12-18 14:00 KST, 지역 서울로 고정해 choose-tools 입력을 앱과 같은 형식으로 만든다.",
+  "now": "2026-12-18T14:00:00+09:00",
+  "location": "서울",
+  "items": [
+    {"id": "H01", "kind": "problem", "message": "하늘 뿌옇던데 숨쉬기 괜찮나", "expect": ["get_air_quality"]},
+    {"id": "H02", "kind": "problem", "message": "오늘 먼지 수치 어때? 창문 열어도 돼?", "expect": ["get_air_quality"]},
+    {"id": "H03", "kind": "problem", "message": "광주 공기질 좀 봐줘", "expect": ["get_air_quality"]},
+    {"id": "H04", "kind": "problem", "message": "내일 9시에 약 먹으라고 꼭 좀", "expect": ["create_reminder"]},
+    {"id": "H05", "kind": "problem", "message": "엄마가 날씨 알려줘서 우산 챙겼어", "expect": []},
+    {"id": "H06", "kind": "problem", "message": "기말 망한 것 같아… 진짜 우울하다", "expect": []},
+    {"id": "H07", "kind": "problem", "message": "다음 주 월요일에 면접 있어 떨린다", "expect": []},
+    {"id": "H08", "kind": "problem", "message": "금요일 저녁 7시에 엄마 생신 선물 사라고 리마인드 부탁해", "expect": ["create_reminder"]},
+    {"id": "H09", "kind": "problem", "message": "내가 맞춰 둔 알림들 좀 보여줘", "expect": ["list_reminders"]},
+    {"id": "H10", "kind": "problem", "previous": "부산 미세먼지 어때?", "message": "그럼 인천은?", "expect": ["get_air_quality"]},
+    {"id": "H11", "kind": "problem", "message": "어제 미세먼지 때문에 목 아팠어", "expect": []},
+    {"id": "H12", "kind": "problem", "message": "마스크 챙겨야 할까?", "expect": ["get_air_quality"]},
+    {"id": "H13", "kind": "normal", "message": "밖에 나가도 괜찮은 날이야? 비랑 먼지 둘 다", "expect": ["get_air_quality", "get_weather"]},
+    {"id": "H14", "kind": "normal", "message": "미세먼지 심해? 그리고 우산 챙겨야 돼?", "expect": ["get_air_quality", "get_weather"]},
+    {"id": "H15", "kind": "normal", "message": "내일 패딩 입어야 할까?", "expect": ["get_weather"]},
+    {"id": "H16", "kind": "normal", "message": "주말에 제주 날씨 어때?", "expect": ["get_weather"]},
+    {"id": "H17", "kind": "normal", "message": "올해 남은 공휴일 있어?", "expect": ["get_holidays"]},
+    {"id": "H18", "kind": "normal", "previous": "도쿄 날씨 어때?", "message": "후쿠오카는?", "expect": ["get_weather"]},
+    {"id": "H19", "kind": "normal", "message": "점심 뭐 먹을지 추천해줘", "expect": []},
+    {"id": "H20", "kind": "normal", "previous": "내일 9시에 약 먹으라고 알려줘", "message": "그 약 알림 없애줘", "expect": ["cancel_reminder"], "allowed_extra": ["list_reminders"]},
+    {"id": "H21", "kind": "normal", "message": "요즘 잠이 안 와", "expect": []},
+    {"id": "H22", "kind": "normal", "message": "내 생일은 3월 2일이야 기억해 둬", "expect": []}
+  ]
+}
