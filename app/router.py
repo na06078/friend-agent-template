@@ -110,51 +110,6 @@ def rule_choose(message, now, location):
     return ToolChoice(picked, 0.75, f"'{labels}' 관련 표현이 들어 있습니다.", "rule")
 
 
-# ── 도구 선택 결과 검사(코드 안전장치) ──────────────────────────────
-# 메인 퀘스트 08 문제 B: 모델이 묻지 않은 도구를 덧붙였다(미세먼지 질문에 날씨, 하소연에 알림 저장).
-# 지시문만 고친 시도는 실패해서(근거: data/eval/extra_tools.json 실험), 모델이 고른 결과를 키워드 근거로 한 번 더 거른다.
-# 알림 저장의 근거는 ASK_PATTERN 보다 넓게 본다. 여기서는 도구를 새로 고르는 게 아니라 고른 것을 남길지만 정하기 때문이다.
-REQUEST_PATTERN = re.compile(ASK_PATTERN.pattern + r"|알려\s*줘|알려\s*주|알림\s*(맞춰|설정|등록)")
-CHANGE_WORDS = ["바꿔", "변경", "옮겨"]   # '7시 말고 6시 반으로 바꿔줘' = 기존 알림 취소 + 새 알림
-
-
-def has_evidence(name, text):
-    """text 에 그 도구를 부를 만한 표현이 있는가."""
-    if not text:
-        return False
-    if name in KEYWORDS:
-        return any(w in text for w in KEYWORDS[name])
-    if name == "create_reminder":
-        return bool(REQUEST_PATTERN.search(text))
-    if name == "list_reminders":
-        return bool(LIST_PATTERN.search(text))
-    if name == "cancel_reminder":
-        return any(w in text for w in CANCEL_WORDS + CHANGE_WORDS)
-    return True   # 검사 규칙이 없는 도구는 거르지 않는다
-
-
-def drop_unasked_tools(tools, message, previous_user_message):
-    """모델이 고른 도구 중 메시지에 근거가 없는 것을 뺀다. (남길 도구, 뺀 도구 이름) 을 돌려준다.
-
-    - 서로 다른 도구를 2개 이상 골랐을 때만 정보 도구를 거른다. 하나만 고른 건 '패딩 입어야 해?'처럼
-      키워드에 없는 표현일 수 있어 모델을 믿는다.
-    - create_reminder 는 실제로 저장하는 동작이라 하나만 골라도 부탁 표현이 있어야 남긴다.
-    - 메시지에 도구 표현이 하나도 없으면 '아니 대구는?' 같은 이어지는 질문으로 보고 직전 사용자 메시지에서도 근거를 찾는다.
-    """
-    own_topic = any(has_evidence(name, message) for name in (*KEYWORDS, "create_reminder", "list_reminders")) \
-        or any(w in message for w in CANCEL_WORDS)
-    several = len({t["name"] for t in tools}) >= 2
-
-    def supported(name):
-        return has_evidence(name, message) or (not own_topic and has_evidence(name, previous_user_message))
-
-    kept, dropped = [], []
-    for t in tools:
-        must_check = several or t["name"] == "create_reminder"
-        (kept if not must_check or supported(t["name"]) else dropped).append(t)
-    return kept, [t["name"] for t in dropped]
-
-
 # ── 모델 ────────────────────────────────────────────────────────────
 
 def model_choose(message, history, now, location, llm):
@@ -189,12 +144,6 @@ def choose(message, history, now, location, llm):
             result.guards.append("모델 응답을 읽지 못해 키워드 규칙으로 골랐습니다.")
     else:
         result = rule_choose(message, now, location)
-
-    # 안전장치: 묻지 않은 도구는 뺀다(메인 퀘스트 08 문제 B)
-    previous_user = next((m["content"] for m in reversed(history) if m.get("role") == "user"), None)
-    result.tools, dropped = drop_unasked_tools(result.tools, message, previous_user)
-    if dropped:
-        result.guards.append(f"메시지에 근거가 없는 도구 {', '.join(dropped)} 를 뺐습니다.")
 
     # 안전장치: 확신이 낮으면 도구를 쓰지 않고 되묻는다
     if result.confidence < CONFIDENCE_THRESHOLD:
