@@ -108,7 +108,24 @@ A에서 실제로 나온 같은 현상: "오늘 서울 공기 어때? 마스크 
 
 ### 화면 캡처
 
-(Langfuse 트레이스 목록을 version으로 나눈 화면 — 추가 예정)
+Langfuse 트레이스 목록을 version(= Cloud Run 리비전)으로 거른 화면이다. 왼쪽 `Name` 칸의 숫자는 그 버전에서 각 도구가 실행된 횟수다.
+
+| 도구 실행 횟수(36턴) | A `00008-col` | B `00009-wid` | 새 대화가 요청한 횟수 |
+|---|---|---|---|
+| `tool:get_air_quality` | 13 | 6 | 6 (2턴 × 3회) |
+| `tool:get_weather` | 5 | 3 | 3 |
+| `tool:create_reminder` | 4 | 3 | 3 |
+| `tool:list_reminders` | 4 | 3 | 3 |
+
+B는 요청한 횟수와 정확히 같고, A는 묻지 않은 호출만큼 많다(한 턴에 같은 도구를 여러 번 부른 경우도 포함).
+
+**version A (before, `gpt-4o-mini`)**
+
+![version A 트레이스](<docs/report/버전A_before_트레이스.png>)
+
+**version B (after, `gpt-5.6-luna` 추론 끔)**
+
+![version B 트레이스](<docs/report/버전B_after_트레이스.png>)
 
 ## 7. 회고
 
